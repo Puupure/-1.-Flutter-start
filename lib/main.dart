@@ -1,102 +1,78 @@
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
+
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: HomePage(),
+      home: ShopPage(),
     );
   }
 }
 
 
-class HomePage extends StatefulWidget {
+class ShopPage extends StatefulWidget {
+  const ShopPage({super.key});
+
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<ShopPage> createState() => _ShopPageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  int index = 0;
+class _ShopPageState extends State<ShopPage> {
+  int cartCount = 0;
 
-  final List<Widget> pages = [
-    HomeContent(),
-    IconPage(icon: Icons.search),
-    IconPage(icon: Icons.person),
-  ];
+  void addToCart() {
+    setState(() {
+      cartCount++;
+    });
+  }
+
+  void clearCart() {
+    setState(() {
+      cartCount = 0;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('My App'),
+        title: const Text('Shop'),
       ),
+      body: Column(
+        children: [
 
-
-      endDrawer: Drawer(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            DrawerHeader(
-              decoration: BoxDecoration(color: Colors.blue),
-              child: Text(
-                'Menu',
-                style: TextStyle(color: Colors.white, fontSize: 24),
-              ),
+          Expanded(
+            child: Center(
+              child: CartInfo(cartCount: cartCount),
             ),
-            ListTile(
-              leading: Icon(Icons.home),
-              title: Text('Home'),
-            ),
-            ListTile(
-              leading: Icon(Icons.settings),
-              title: Text('Settings'),
-            ),
-          ],
-        ),
-      ),
-
-
-      body: AnimatedSwitcher(
-        duration: Duration(milliseconds: 300),
-        child: pages[index],
-      ),
-
-
-      floatingActionButton: FloatingActionButton(
-        child: Icon(Icons.home),
-        onPressed: () {
-          setState(() {
-            index = 0;
-          });
-        },
-      ),
-
-
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: index,
-
-        onTap: (i) {
-          setState(() {
-            index = i;
-          });
-        },
-        items: [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.search),
-            label: 'search',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'profile',
+
+
+          Padding(
+            padding: const EdgeInsets.only(bottom: 30),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                BuyButton(
+                  text: 'Buy',
+                  color: Colors.green,
+                  onPressed: addToCart,
+                ),
+                BuyButton(
+                  text: 'Clear',
+                  color: Colors.red,
+                  onPressed: clearCart,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -105,56 +81,57 @@ class _HomePageState extends State<HomePage> {
 }
 
 
-class HomeContent extends StatelessWidget {
+class CartInfo extends StatelessWidget {
+  final int cartCount;
+
+  const CartInfo({super.key, required this.cartCount});
+
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Hero(
-        tag: 'hero',
-        child: Container(
-          width: 160,
-          height: 160,
-          decoration: BoxDecoration(
-            color: Colors.blue,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.home,
-            color: Colors.white,
-            size: 80,
-          ),
-        ),
+    return Text(
+      'Items in cart: $cartCount',
+      style: const TextStyle(
+        fontSize: 26,
+        fontWeight: FontWeight.bold,
       ),
     );
   }
 }
 
 
-class IconPage extends StatelessWidget {
-  final IconData icon;
+class BuyButton extends StatelessWidget {
+  final String text;
+  final VoidCallback onPressed;
+  final Color color;
 
-  IconPage({required this.icon});
+  const BuyButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Hero(
-        tag: 'hero',
-        child: Container(
-          width: 160,
-          height: 160,
-          decoration: BoxDecoration(
-            color: Colors.blue,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,
-            color: Colors.white,
-            size: 80,
-          ),
+    return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 32,
+          vertical: 16,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      onPressed: onPressed,
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 18,
+          color: Colors.white,
         ),
       ),
     );
   }
 }
-
