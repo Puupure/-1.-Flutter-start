@@ -1,7 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ShoppingModel(),
+      child: const MyApp(),
+    ),
+  );
+}
+
+
+class ShoppingModel extends ChangeNotifier {
+  final List<String> _items = [
+    "Milk",
+    "Bread",
+    "Eggs",
+    "Apples",
+    "Bananas",
+    "Cheese",
+    "Tomatoes"
+  ];
+
+  List<String> get items => _items;
+
+  void addItem(String item) {
+    if (item.isNotEmpty) {
+      _items.add(item);
+      notifyListeners();
+    }
+  }
+
+  void removeItem(int index) {
+    _items.removeAt(index);
+    notifyListeners();
+  }
 }
 
 
@@ -11,69 +44,32 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: ShopPage(),
+      home: HomePage(),
     );
   }
 }
 
 
-class ShopPage extends StatefulWidget {
-  const ShopPage({super.key});
-
-  @override
-  State<ShopPage> createState() => _ShopPageState();
-}
-
-class _ShopPageState extends State<ShopPage> {
-  int cartCount = 0;
-
-  void addToCart() {
-    setState(() {
-      cartCount++;
-    });
-  }
-
-  void clearCart() {
-    setState(() {
-      cartCount = 0;
-    });
-  }
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFFFE4EC),
       appBar: AppBar(
-        title: const Text('Shop'),
+        title: const Text(
+          "Shopping List",
+          style: TextStyle(color: Colors.white),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.pink,
       ),
-      body: Column(
+      body: const Column(
         children: [
-
-          Expanded(
-            child: Center(
-              child: CartInfo(cartCount: cartCount),
-            ),
-          ),
-
-
-          Padding(
-            padding: const EdgeInsets.only(bottom: 30),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                BuyButton(
-                  text: 'Buy',
-                  color: Colors.green,
-                  onPressed: addToCart,
-                ),
-                BuyButton(
-                  text: 'Clear',
-                  color: Colors.red,
-                  onPressed: clearCart,
-                ),
-              ],
-            ),
-          ),
+          ItemsCount(),
+          Expanded(child: ItemsList()),
+          AddItemSection(),
         ],
       ),
     );
@@ -81,56 +77,99 @@ class _ShopPageState extends State<ShopPage> {
 }
 
 
-class CartInfo extends StatelessWidget {
-  final int cartCount;
-
-  const CartInfo({super.key, required this.cartCount});
+class ItemsCount extends StatelessWidget {
+  const ItemsCount({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'Items in cart: $cartCount',
-      style: const TextStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.bold,
-      ),
+    return Consumer<ShoppingModel>(
+      builder: (context, model, child) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            "Items: ${model.items.length}",
+            style: const TextStyle(fontSize: 20),
+          ),
+        );
+      },
     );
   }
 }
 
 
-class BuyButton extends StatelessWidget {
-  final String text;
-  final VoidCallback onPressed;
-  final Color color;
-
-  const BuyButton({
-    super.key,
-    required this.text,
-    required this.onPressed,
-    required this.color,
-  });
+class ItemsList extends StatelessWidget {
+  const ItemsList({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 32,
-          vertical: 16,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
-      onPressed: onPressed,
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 18,
-          color: Colors.white,
-        ),
+    return Consumer<ShoppingModel>(
+      builder: (context, model, child) {
+        return ListView.builder(
+          itemCount: model.items.length,
+          itemBuilder: (context, index) {
+            return Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: ListTile(
+                title: Text(model.items[index]),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: () {
+                    // Provider.of()
+                    Provider.of<ShoppingModel>(context, listen: false)
+                        .removeItem(index);
+                  },
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+
+class AddItemSection extends StatefulWidget {
+  const AddItemSection({super.key});
+
+  @override
+  State<AddItemSection> createState() => _AddItemSectionState();
+}
+
+class _AddItemSectionState extends State<AddItemSection> {
+  final TextEditingController controller = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final model = Provider.of<ShoppingModel>(context, listen: false);
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                hintText: "Add new item",
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.pink,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(80, 50),
+            ),
+            onPressed: () {
+              model.addItem(controller.text);
+              controller.clear();
+            },
+            child: const Text("Add"),
+          )
+        ],
       ),
     );
   }
