@@ -1,175 +1,118 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 void main() {
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => ShoppingModel(),
-      child: const MyApp(),
-    ),
-  );
+  runApp(MyApp());
 }
 
+class MyApp extends StatefulWidget {
+  @override
+  _MyAppState createState() => _MyAppState();
+}
 
-class ShoppingModel extends ChangeNotifier {
-  final List<String> _items = [
-    "Milk",
-    "Bread",
-    "Eggs",
-    "Apples",
-    "Bananas",
-    "Cheese",
-    "Tomatoes"
-  ];
+class _MyAppState extends State<MyApp> {
+  bool isDark = false;
+  String text = "Click to download";
 
-  List<String> get items => _items;
+  @override
+  void initState() {
+    super.initState();
+    loadTheme();
+  }
 
-  void addItem(String item) {
-    if (item.isNotEmpty) {
-      _items.add(item);
-      notifyListeners();
+
+  Future<void> loadTheme() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    setState(() {
+      isDark = prefs.getBool('theme') ?? false;
+    });
+  }
+
+
+  Future<void> saveTheme(bool value) async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    prefs.setBool('theme', value);
+  }
+
+
+  void loadThemeWithThen() {
+    SharedPreferences.getInstance().then((prefs) {
+      bool savedTheme = prefs.getBool('theme') ?? false;
+      setState(() {
+        isDark = savedTheme;
+      });
+    });
+  }
+
+
+  Future<void> getData() async {
+    var response = await http.get(
+      Uri.parse('https://jsonplaceholder.typicode.com/posts/1'),
+    );
+
+    if (response.statusCode == 200) {
+      var data = parseJson(response.body);
+      setState(() {
+        text = data['title'];
+      });
+    } else {
+      setState(() {
+        text = "Loading error";
+      });
     }
   }
 
-  void removeItem(int index) {
-    _items.removeAt(index);
-    notifyListeners();
+
+  Map<String, dynamic> parseJson(String body) {
+    return jsonDecode(body);
   }
-}
-
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: HomePage(),
-    );
-  }
-}
+    return MaterialApp(
+      themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+      theme: ThemeData.light(),
+      darkTheme: ThemeData.dark(),
+      home: Scaffold(
+        appBar: AppBar(title: Text("Homework")),
+        body: Padding(
+          padding: EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text("Dark theme"),
+                  Switch(
+                    value: isDark,
+                    onChanged: (value) {
+                      setState(() {
+                        isDark = value;
+                      });
+                      saveTheme(value);
+                    },
+                  ),
+                ],
+              ),
 
+              SizedBox(height: 20),
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+              ElevatedButton(
+                onPressed: getData,
+                child: Text("Load data"),
+              ),
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFFE4EC),
-      appBar: AppBar(
-        title: const Text(
-          "Shopping List",
-          style: TextStyle(color: Colors.white),
+              SizedBox(height: 20),
+
+              Text(
+                text,
+                style: TextStyle(fontSize: 18),
+              ),
+            ],
+          ),
         ),
-        centerTitle: true,
-        backgroundColor: Colors.pink,
-      ),
-      body: const Column(
-        children: [
-          ItemsCount(),
-          Expanded(child: ItemsList()),
-          AddItemSection(),
-        ],
-      ),
-    );
-  }
-}
-
-
-class ItemsCount extends StatelessWidget {
-  const ItemsCount({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<ShoppingModel>(
-      builder: (context, model, child) {
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            "Items: ${model.items.length}",
-            style: const TextStyle(fontSize: 20),
-          ),
-        );
-      },
-    );
-  }
-}
-
-
-class ItemsList extends StatelessWidget {
-  const ItemsList({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<ShoppingModel>(
-      builder: (context, model, child) {
-        return ListView.builder(
-          itemCount: model.items.length,
-          itemBuilder: (context, index) {
-            return Card(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: ListTile(
-                title: Text(model.items[index]),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete, color: Colors.red),
-                  onPressed: () {
-                    // Provider.of()
-                    Provider.of<ShoppingModel>(context, listen: false)
-                        .removeItem(index);
-                  },
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-
-class AddItemSection extends StatefulWidget {
-  const AddItemSection({super.key});
-
-  @override
-  State<AddItemSection> createState() => _AddItemSectionState();
-}
-
-class _AddItemSectionState extends State<AddItemSection> {
-  final TextEditingController controller = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    final model = Provider.of<ShoppingModel>(context, listen: false);
-
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                hintText: "Add new item",
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.pink,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(80, 50),
-            ),
-            onPressed: () {
-              model.addItem(controller.text);
-              controller.clear();
-            },
-            child: const Text("Add"),
-          )
-        ],
       ),
     );
   }
