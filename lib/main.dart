@@ -1,118 +1,238 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 void main() {
   runApp(MyApp());
 }
 
-class MyApp extends StatefulWidget {
-  @override
-  _MyAppState createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  bool isDark = false;
-  String text = "Click to download";
-
-  @override
-  void initState() {
-    super.initState();
-    loadTheme();
-  }
-
-
-  Future<void> loadTheme() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    setState(() {
-      isDark = prefs.getBool('theme') ?? false;
-    });
-  }
-
-
-  Future<void> saveTheme(bool value) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    prefs.setBool('theme', value);
-  }
-
-
-  void loadThemeWithThen() {
-    SharedPreferences.getInstance().then((prefs) {
-      bool savedTheme = prefs.getBool('theme') ?? false;
-      setState(() {
-        isDark = savedTheme;
-      });
-    });
-  }
-
-
-  Future<void> getData() async {
-    var response = await http.get(
-      Uri.parse('https://jsonplaceholder.typicode.com/posts/1'),
-    );
-
-    if (response.statusCode == 200) {
-      var data = parseJson(response.body);
-      setState(() {
-        text = data['title'];
-      });
-    } else {
-      setState(() {
-        text = "Loading error";
-      });
-    }
-  }
-
-
-  Map<String, dynamic> parseJson(String body) {
-    return jsonDecode(body);
-  }
-
+class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-      theme: ThemeData.light(),
-      darkTheme: ThemeData.dark(),
-      home: Scaffold(
-        appBar: AppBar(title: Text("Homework")),
-        body: Padding(
-          padding: EdgeInsets.all(20),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text("Dark theme"),
-                  Switch(
-                    value: isDark,
-                    onChanged: (value) {
-                      setState(() {
-                        isDark = value;
-                      });
-                      saveTheme(value);
-                    },
+      title: 'Міні застосунок',
+      debugShowCheckedModeBanner: false,
+      initialRoute: '/',
+      routes: {
+        '/': (context) => HomePage(),
+        '/profile': (context) => ProfilePage(),
+      },
+    );
+  }
+}
+
+
+
+class HomePage extends StatefulWidget {
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  String returnedMessage = "Поки немає повідомлень";
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Головна")),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+
+            buildCard(
+              title: "Відкрити звичайну сторінку",
+              subtitle: "Простий перехід за ім’ям класу",
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SimplePage(),
                   ),
-                ],
-              ),
+                );
+              },
+            ),
 
-              SizedBox(height: 20),
+            buildCard(
+              title: "Перейти до профілю",
+              subtitle: "Іменована навігація",
+              onTap: () {
+                Navigator.pushNamed(context, '/profile');
+              },
+            ),
 
-              ElevatedButton(
-                onPressed: getData,
-                child: Text("Load data"),
-              ),
+            buildCard(
+              title: "Надіслати повідомлення",
+              subtitle: "Передача та повернення даних",
+              onTap: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        MessagePage(text: "Привіт з головної сторінки 👋"),
+                  ),
+                );
 
-              SizedBox(height: 20),
+                setState(() {
+                  returnedMessage = result ?? "Повідомлення не отримано";
+                });
+              },
+            ),
 
-              Text(
+            buildCard(
+              title: "Відкрити застосунок з вкладками",
+              subtitle: "Nested навігація",
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => TabsPage(),
+                  ),
+                );
+              },
+            ),
+
+            SizedBox(height: 20),
+
+            Text(
+              "Відповідь: $returnedMessage",
+              style: TextStyle(fontSize: 16),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildCard({
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      margin: EdgeInsets.only(bottom: 16),
+      child: ListTile(
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: Icon(Icons.arrow_forward_ios),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+
+
+class SimplePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Звичайна сторінка")),
+      body: Center(
+        child: Text(
+          "Це простий перехід через MaterialPageRoute",
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+}
+
+
+
+class ProfilePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Профіль")),
+      body: Center(
+        child: Text(
+          "Ви перейшли через Navigator.pushNamed()",
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+}
+
+
+
+class MessagePage extends StatelessWidget {
+  final String text;
+
+  MessagePage({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Повідомлення")),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
                 text,
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 18),
               ),
-            ],
-          ),
+            ),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context, "Повідомлення отримано ✅");
+              },
+              child: Text("Відповісти та повернутися"),
+            )
+          ],
         ),
+      ),
+    );
+  }
+}
+
+
+
+class TabsPage extends StatefulWidget {
+  @override
+  State<TabsPage> createState() => _TabsPageState();
+}
+
+class _TabsPageState extends State<TabsPage> {
+  int currentIndex = 0;
+
+  final List<Widget> pages = [
+    Center(child: Text("Стрічка новин")),
+    Center(child: Text("Пошук")),
+    Center(child: Text("Налаштування")),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Застосунок з вкладками")),
+      body: pages[currentIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: currentIndex,
+        onTap: (index) {
+          setState(() {
+            currentIndex = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: "Головна",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            label: "Пошук",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: "Налаштування",
+          ),
+        ],
       ),
     );
   }
